@@ -32,7 +32,7 @@ button:disabled:hover { background: var(--bg); color: var(--fg); }
 .err { color: var(--bad); }
 .step { color: var(--dim); }
 table { border-collapse: collapse; width: 100%; font-size: 15px; }
-td { border: 1px solid var(--line); padding: 4px 8px; vertical-align: top; word-break: break-all; }
+td { border: 1px solid var(--line); padding: 4px 8px; vertical-align: top; overflow-wrap: anywhere; }
 td:first-child { width: 12em; color: var(--dim); white-space: nowrap; }
 footer { margin-top: 48px; color: var(--dim); font-size: 15px; }
 ul { padding-left: 22px; }

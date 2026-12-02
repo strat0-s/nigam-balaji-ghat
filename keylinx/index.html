@@ -9,6 +9,39 @@
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="stylesheet" href="../style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+.simpane{--ink:#d8d8d2;--mute:#6f6f69;--line:#1d1d1b;--key:#e22363;--str:#bdd332;--kw:#2192c4;--warn:#e6c721;
+  background:#000;color:var(--ink);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:12px 0;font-family:"Space Mono",ui-monospace,Menlo,Consolas,monospace}
+.simpane .tab{display:flex;gap:10px;align-items:center;padding:6px 14px;background:#0c0c0b;border-bottom:1px solid var(--line);color:var(--mute);font-size:13px}
+.simpane .tab::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--key);box-shadow:16px 0 0 var(--warn),32px 0 0 var(--str);margin-right:36px;flex:none}
+.simpane .tab b{color:var(--ink);font-weight:400}.simpane .tab .hint{margin-left:auto;opacity:.7}
+.simpane svg{width:100%;height:auto;display:block}
+.simpane svg text{font-family:inherit}
+.simpane .links path{fill:none;stroke:#3a3a37;stroke-width:2;stroke-dasharray:5 5}
+.simpane .links text{fill:var(--mute);font-size:11px}
+.simpane .node{cursor:pointer;outline:none}
+.simpane .node rect{fill:#050505;stroke:#2a2a27;stroke-width:1.5;rx:8;transition:stroke .2s}
+.simpane .node:hover rect,.simpane .node:focus rect{stroke:var(--ink)}
+.simpane .node.active rect{stroke:var(--kw);stroke-width:2.5}
+.simpane .node.ok rect{stroke:var(--str);stroke-width:2.5}
+.simpane .node.bad rect{stroke:var(--key);stroke-width:2.5}
+.simpane .title{fill:var(--ink);font-size:15px;font-weight:700}
+.simpane .sub{fill:var(--mute);font-size:12px}
+.simpane .dyn{fill:var(--str);font-size:12px}
+.simpane .lock rect{fill:var(--mute);stroke:none}.simpane .lock path{fill:none;stroke:var(--mute);stroke-width:2}
+.simpane .plabel{fill:var(--ink);font-size:11.5px;text-anchor:middle;paint-order:stroke;stroke:#000;stroke-width:4px}
+#cap{padding:8px 16px;min-height:3.4em;color:var(--ink);font-size:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.simpane .ctl{padding:12px 14px 4px}
+.simpane button{font:inherit;font-size:13px;color:var(--ink);background:#0c0c0b;border:1px solid #2a2a27;border-radius:6px;padding:6px 12px;margin:0 6px 8px 0;cursor:pointer}
+.simpane button:hover{border-color:var(--ink);background:#0c0c0b;color:var(--ink)}
+.simpane button:disabled{opacity:.4;cursor:default}
+.simpane .spd{color:var(--mute);font-size:13px;margin-left:8px}
+.simpane select{font:inherit;font-size:13px;color:var(--ink);background:#0c0c0b;border:1px solid #2a2a27;border-radius:6px;padding:4px 8px}
+.simpane #log{background:#050505;border:0;border-top:1px solid var(--line);margin:0;min-height:9em;max-height:14em;font-size:13px;color:var(--ink)}
+.simpane .ok{color:var(--str)}.simpane .err{color:var(--key)}.simpane .step{color:var(--mute)}
+</style>
 </head>
 <body>
 <p><a href="../">&lt; back</a></p>
@@ -75,28 +108,68 @@ login
   <tr><td>end-to-end login</td><td>about 1.5 to 2 s</td></tr>
 </table>
 
-<h2>not covered</h2>
-<p>This is a prototype. It does not handle a lost or stolen device, a PIN or second factor on the device, or revoking a key beyond deleting it. The contract is on a testnet, not mainnet. A later version will run the same flow against a testnet from this page.</p>
-
 <h2 id="run">run it</h2>
-<p><b>This is a simulation.</b> No blockchain, no USB device, no network. The device, the contract and the backend are small JavaScript objects in your browser, with the same flow, function names and revert messages as the project.</p>
-<div>
-  <button id="b-reg">1 register</button>
-  <button id="b-login">2 login</button>
-  <button id="b-replay">3 replay old signature</button>
-  <button id="b-other">4 login with a different device</button>
-  <button id="b-attack">5 write to registry as non-owner</button>
-  <button id="b-update">6 rotate key</button>
-  <button id="b-delete">7 delete key</button>
-  <button id="b-reset">reset</button>
+<div class="simpane">
+  <div class="tab"><b>keylinx-sim.js</b><span class="hint">click a box to read what it is</span></div>
+  <svg id="kl" viewBox="0 0 920 400" role="group" aria-label="Keylinx login flow: web app, backend, helper, device and registry contract">
+    <g class="links">
+      <path id="l-bb" d="M200 75 H375"/>
+      <path id="l-bc" d="M545 75 H720"/>
+      <path id="l-bh" d="M460 110 V250"/>
+      <path id="l-hd" d="M545 285 H720"/>
+      <path id="l-ma" d="M620 153 H720"/>
+      <text x="288" y="64" text-anchor="middle">HTTP</text>
+      <text x="632" y="64" text-anchor="middle">RPC</text>
+      <text x="472" y="186" text-anchor="start">POST /sign</text>
+      <text x="632" y="274" text-anchor="middle">USB serial</text>
+    </g>
+    <g class="node" data-id="browser" tabindex="0" role="button" aria-label="web app">
+      <rect x="30" y="40" width="170" height="70"/>
+      <text class="title" x="45" y="65">web app</text><text class="sub" x="45" y="83">Next.js</text><text class="dyn" id="t-browser" x="45" y="101">idle</text>
+    </g>
+    <g class="node" data-id="backend" tabindex="0" role="button" aria-label="backend API">
+      <rect x="375" y="40" width="170" height="70"/>
+      <text class="title" x="390" y="65">backend API</text><text class="sub" x="390" y="83">Node.js, ethers</text><text class="dyn" id="t-backend" x="390" y="101">waiting</text>
+    </g>
+    <g class="node" data-id="contract" tabindex="0" role="button" aria-label="registry contract">
+      <rect x="720" y="20" width="180" height="150"/>
+      <text class="title" x="735" y="45">KeyManager</text><text class="sub" x="735" y="63">registry contract</text>
+      <text class="sub" x="735" y="88">owner: 0xBackend</text>
+      <text class="dyn" id="t-reg" x="735" y="115">alice: not registered</text>
+      <text class="dyn" id="t-pub" x="735" y="135">key: none</text>
+    </g>
+    <g class="node" data-id="other" tabindex="0" role="button" aria-label="another wallet">
+      <rect x="500" y="135" width="120" height="36"/>
+      <text class="sub" x="512" y="158">0xSomeoneElse</text>
+    </g>
+    <g class="node" data-id="helper" tabindex="0" role="button" aria-label="helper service">
+      <rect x="375" y="250" width="170" height="70"/>
+      <text class="title" x="390" y="275">helper</text><text class="sub" x="390" y="293">Flask, port 7070</text><text class="dyn" id="t-helper" x="390" y="311">idle</text>
+    </g>
+    <g class="node" data-id="device" tabindex="0" role="button" aria-label="USB device">
+      <rect x="720" y="230" width="180" height="150"/>
+      <text class="title" id="t-dtitle" x="735" y="255">USB device</text><text class="sub" x="735" y="273">Pico W, firmware</text>
+      <g class="lock"><rect x="737" y="300" width="18" height="14" rx="2"/><path d="M741 300 v-5 a5 5 0 0 1 10 0 v5"/></g>
+      <text class="sub" x="763" y="312">private key, locked</text>
+      <text class="dyn" id="t-dpub" x="735" y="340">public: 3082...</text>
+      <text class="dyn" id="t-dstate" x="735" y="360">idle</text>
+    </g>
+    <g id="packets"></g>
+  </svg>
+  <div id="cap" aria-live="polite">Press 1 register, then 2 login.</div>
+  <div class="ctl">
+    <button id="b-reg">1 register</button>
+    <button id="b-login">2 login</button>
+    <button id="b-replay">3 replay old signature</button>
+    <button id="b-other">4 login with a different device</button>
+    <button id="b-attack">5 write as non-owner</button>
+    <button id="b-update">6 rotate key</button>
+    <button id="b-delete">7 delete key</button>
+    <button id="b-reset">reset</button>
+    <label class="spd">speed <select id="speed"><option value="0.6">slow</option><option value="1" selected>normal</option><option value="2.5">fast</option></select></label>
+  </div>
+  <pre id="log" aria-live="polite"></pre>
 </div>
-<table>
-  <tr><td>user id</td><td>alice</td></tr>
-  <tr><td>registered on-chain</td><td id="s-reg">no</td></tr>
-  <tr><td>public key on-chain</td><td id="s-pub">none</td></tr>
-  <tr><td>private key</td><td>inside the device object, non-extractable, never sent anywhere</td></tr>
-</table>
-<pre id="log" aria-live="polite"></pre>
 
 <h2>what is simulated, and how</h2>
 <table>
@@ -178,23 +251,42 @@ app.post("/registerUser", async (req, res) =&gt; {
 const enc = new TextEncoder();
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const randomHex = n => hex(crypto.getRandomValues(new Uint8Array(n)));
-const short = (h, n = 14) => h.length > 2 * n + 1 ? h.slice(0, n) + '...' + h.slice(-n) : h;
+const short = (h, n = 8) => h.length > 2 * n + 3 ? h.slice(0, n) + '...' + h.slice(-n) : h;
 const ALG = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
-const USER = 'alice';
-const logEl = document.getElementById('log');
+const USER = 'alice', BACKEND = '0xBackendWallet', OTHER = '0xSomeoneElse';
+const INK = '#d8d8d2', WARN = '#e6c721', KW = '#2192c4', STR = '#bdd332', KEY = '#e22363';
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let speed = 1;
 
+const logEl = $('log');
 function say(msg, cls = '') {
-  const s = document.createElement('span');
-  if (cls) s.className = cls;
-  s.textContent = msg + '\n';
-  logEl.appendChild(s);
-  logEl.scrollTop = logEl.scrollHeight;
+  const s = document.createElement('span'); if (cls) s.className = cls;
+  s.textContent = msg + '\n'; logEl.appendChild(s); logEl.scrollTop = logEl.scrollHeight;
 }
-async function timed(label, fn) {
-  const t = performance.now();
-  const out = await fn();
-  say(`  ${label} (${(performance.now() - t).toFixed(1)} ms in this browser)`, 'step');
-  return out;
+const cap = t => { $('cap').textContent = t; };
+const set = (id, t) => { $(id).textContent = t; };
+const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms / speed));
+function lit(id, cls, ms = 900) {
+  const n = document.querySelector(`[data-id="${id}"]`); n.classList.add(cls);
+  setTimeout(() => n.classList.remove(cls), reduce ? 0 : ms / speed);
+}
+function fly(pathId, label, color, rev = false) {
+  return new Promise(res => {
+    const path = $(pathId), len = path.getTotalLength();
+    const g = document.createElementNS(NS, 'g');
+    const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', 7); c.setAttribute('fill', color);
+    const t = document.createElementNS(NS, 'text'); t.setAttribute('class', 'plabel'); t.setAttribute('y', -13); t.textContent = label;
+    g.append(c, t); $('packets').appendChild(g);
+    const dur = reduce ? 1 : (len * 2.6 + 150) / speed, t0 = performance.now();
+    (function step(now) {
+      const k = Math.min(1, (now - t0) / dur);
+      const p = path.getPointAtLength(rev ? len * (1 - k) : len * k);
+      g.setAttribute('transform', `translate(${p.x},${p.y})`);
+      if (k < 1) requestAnimationFrame(step); else setTimeout(() => { g.remove(); res(); }, reduce ? 0 : 100 / speed);
+    })(t0);
+  });
 }
 
 class Device {
@@ -212,24 +304,19 @@ class Device {
 class KeyManager {                                       // mirrors KeyManagerV3
   constructor(owner) { this.owner = owner; this.publicKeys = new Map(); this.registered = new Set(); }
   hash(userId) { return crypto.subtle.digest('SHA-256', enc.encode(userId)).then(hex); } // contract: keccak256
-  onlyOwner(caller) {
-    if (caller !== this.owner) throw new Error(`OwnableUnauthorizedAccount(${caller})`);
-  }
+  onlyOwner(caller) { if (caller !== this.owner) throw new Error(`OwnableUnauthorizedAccount(${caller})`); }
   async setPublicKey(caller, userId, pk) {
-    this.onlyOwner(caller);
-    const h = await this.hash(userId);
+    this.onlyOwner(caller); const h = await this.hash(userId);
     if (this.registered.has(h)) throw new Error('User ID is already registered');
     this.publicKeys.set(h, pk); this.registered.add(h);
   }
   async updatePublicKey(caller, userId, pk) {
-    this.onlyOwner(caller);
-    const h = await this.hash(userId);
+    this.onlyOwner(caller); const h = await this.hash(userId);
     if (!this.registered.has(h)) throw new Error('User ID is not registered');
     this.publicKeys.set(h, pk);
   }
   async deletePublicKey(caller, userId) {
-    this.onlyOwner(caller);
-    const h = await this.hash(userId);
+    this.onlyOwner(caller); const h = await this.hash(userId);
     if (!this.registered.has(h)) throw new Error('User ID is not registered');
     this.publicKeys.delete(h); this.registered.delete(h);
   }
@@ -237,10 +324,16 @@ class KeyManager {                                       // mirrors KeyManagerV3
   async getPublicKey(userId) { return this.publicKeys.get(await this.hash(userId)); }
 }
 
-const BACKEND = '0xBackendWallet';
 let chain, device, otherDevice, lastSignature;
 
-const setBusy = on => document.querySelectorAll('button').forEach(b => b.disabled = on);
+async function refresh() {
+  const reg = await chain.isUserRegistered(USER);
+  set('t-reg', `alice: ${reg ? 'registered' : 'not registered'}`);
+  const pk = await chain.getPublicKey(USER);
+  set('t-pub', pk ? `key: ${short(hex(pk), 4)}` : 'key: none');
+  set('t-dpub', `public: ${short(hex(device.publicDer), 4)}`);
+}
+const setBusy = on => document.querySelectorAll('.simpane button, .simpane select').forEach(b => b.disabled = on);
 
 async function reset() {
   setBusy(true);
@@ -249,82 +342,142 @@ async function reset() {
   otherDevice = new Device(); await otherDevice.init();
   lastSignature = null;
   logEl.textContent = '';
-  say('ready. device key pair created, contract empty. start with 1 register.');
-  await refresh();
-  setBusy(false);
-}
-
-async function refresh() {
-  const reg = await chain.isUserRegistered(USER);
-  document.getElementById('s-reg').textContent = reg ? 'yes' : 'no';
-  const pk = await chain.getPublicKey(USER);
-  document.getElementById('s-pub').textContent = pk ? short(hex(pk), 24) : 'none';
-}
-
-async function login(userId, signFn) {
-  const challenge = randomHex(16);
-  say(`backend: new challenge ${challenge}`, 'step');
-  const signature = await timed('device signs', () => signFn(challenge));
-  lastSignature = signature;
-  const der = await timed('backend reads the registry', () => chain.getPublicKey(userId));
-  if (!der) throw new Error('User ID is not registered');
-  const key = await crypto.subtle.importKey('spki', der, ALG, false, ['verify']);
-  const ok = await timed('backend verifies the signature', () =>
-    crypto.subtle.verify(ALG.name, key, signature, enc.encode(challenge)));
-  return ok;
+  ['t-browser', 't-helper', 't-dstate'].forEach(i => set(i, 'idle')); set('t-backend', 'waiting'); set('t-dtitle', 'USB device');
+  say('ready. the device has a key pair, the registry is empty.');
+  cap('Press 1 register, then 2 login.');
+  await refresh(); setBusy(false);
 }
 
 async function run(label, fn) {
-  setBusy(true);
-  say(`> ${label}`);
+  setBusy(true); say(`> ${label}`);
   try { await fn(); } catch (e) { say(`  rejected: ${e.message}`, 'err'); }
-  await refresh();
-  setBusy(false);
+  await refresh(); setBusy(false);
 }
 
-document.getElementById('b-reg').onclick = () => run('register', async () => {
-  say(`  device public key (DER, ${device.publicDer.length} bytes): ${short(hex(device.publicDer), 20)}`, 'step');
-  await chain.setPublicKey(BACKEND, USER, device.publicDer);
-  say('  setPublicKey ok. user registered.', 'ok');
-});
+// the backend calls the contract: packet out, result packet back
+async function callChain(caller, label, fn) {
+  const path = caller === OTHER ? 'l-ma' : 'l-bc';
+  await fly(path, label, WARN);
+  try {
+    const out = await fn();
+    lit('contract', 'ok'); await fly(path, 'ok', STR, true);
+    return out;
+  } catch (e) {
+    lit('contract', 'bad'); await fly(path, 'revert', KEY, true);
+    cap(`the contract reverted: ${e.message}`);
+    throw e;
+  }
+}
 
-document.getElementById('b-login').onclick = () => run('login', async () => {
-  const ok = await login(USER, c => device.sign(c));
-  say(ok ? '  signature valid. user authenticated.' : '  signature invalid. login refused.', ok ? 'ok' : 'err');
-});
+async function doLogin(kind) {                           // 'ok' | 'replay' | 'other'
+  const dev = kind === 'other' ? otherDevice : device;
+  set('t-browser', 'logging in'); lit('browser', 'active');
+  cap('The web app asks the backend to log alice in.');
+  await fly('l-bb', 'login alice', INK);
+  const challenge = randomHex(16);
+  set('t-backend', `challenge ${short(challenge, 4)}`); lit('backend', 'active');
+  cap('The backend makes a fresh random challenge, new on every login, and sends it to the helper.');
+  await fly('l-bh', 'challenge', WARN);
+  let signature;
+  if (kind === 'replay') {
+    if (!lastSignature) throw new Error('log in once first, so there is a signature to replay');
+    cap('An attacker skips the device and replays the signature captured from an earlier login.');
+    set('t-helper', 'replaying'); lit('helper', 'bad');
+    signature = lastSignature;
+    await fly('l-bh', 'old signature', KEY, true);
+  } else {
+    set('t-helper', 'relaying');
+    await fly('l-hd', 'challenge', WARN);
+    if (kind === 'other') { set('t-dtitle', 'device B (not registered)'); cap('A different device signs. Its key was never registered.'); }
+    else cap('The device signs the challenge with its private key. The key never leaves it.');
+    set('t-dstate', 'signing'); lit('device', 'active', 700); await wait(600);
+    signature = await dev.sign(challenge);
+    set('t-dstate', 'signed');
+    await fly('l-hd', 'signature', KW, true);
+    await fly('l-bh', 'signature', KW, true);
+    if (kind === 'ok') lastSignature = signature;
+  }
+  set('t-helper', 'idle'); set('t-dstate', 'idle'); set('t-dtitle', 'USB device');
+  cap('The backend reads alice\'s public key from the registry.');
+  await fly('l-bc', 'getPublicKey(alice)', WARN);
+  const der = await chain.getPublicKey(USER);
+  if (!der) {
+    lit('contract', 'bad'); await fly('l-bc', 'not registered', KEY, true);
+    set('t-browser', 'REFUSED'); lit('browser', 'bad', 1800);
+    await fly('l-bb', 'refused', KEY, true);
+    say('  user is not registered. login refused.', 'err'); cap('Login refused: alice is not in the registry.'); return;
+  }
+  lit('contract', 'ok'); await fly('l-bc', 'public key', STR, true);
+  cap('The backend checks the signature against that public key.');
+  lit('backend', 'active', 800); await wait(500);
+  const key = await crypto.subtle.importKey('spki', der, ALG, false, ['verify']);
+  const ok = await crypto.subtle.verify(ALG.name, key, signature, enc.encode(challenge));
+  set('t-backend', ok ? 'signature valid' : 'signature invalid');
+  if (ok) {
+    set('t-browser', 'LOGGED IN'); lit('browser', 'ok', 1800); await fly('l-bb', 'authenticated', STR, true);
+    say('  signature valid. user authenticated.', 'ok'); cap('Signature valid: alice is logged in. No password was sent anywhere.');
+  } else {
+    set('t-browser', 'REFUSED'); lit('browser', 'bad', 1800); await fly('l-bb', 'refused', KEY, true);
+    say('  signature invalid. login refused.', 'err');
+    cap(kind === 'replay' ? 'Refused: an old signature does not match the new challenge.' : 'Refused: the signature does not match the registered key.');
+  }
+}
 
-document.getElementById('b-replay').onclick = () => run('replay a captured signature against a new challenge', async () => {
-  if (!lastSignature) throw new Error('log in once first, so there is a signature to replay');
-  const old = lastSignature;
-  const ok = await login(USER, async () => old);
-  say(ok ? '  accepted (this would be a bug).' : '  signature invalid for the new challenge. replay refused.', ok ? 'err' : 'ok');
+$('b-reg').onclick = () => run('register', async () => {
+  set('t-browser', 'registering'); lit('browser', 'active');
+  cap('The device\'s public key is read and sent through the helper to the backend.');
+  set('t-dstate', 'sending key'); lit('device', 'active');
+  await fly('l-hd', 'public key', STR, true); await fly('l-bh', 'public key', STR, true);
+  set('t-dstate', 'idle');
+  lit('backend', 'active'); cap('The backend converts the key to DER bytes and calls setPublicKey on the contract.');
+  say(`  device public key (DER, ${device.publicDer.length} bytes): ${short(hex(device.publicDer), 10)}`, 'step');
+  await callChain(BACKEND, 'setPublicKey', () => chain.setPublicKey(BACKEND, USER, device.publicDer));
+  set('t-browser', 'registered'); await refresh();
+  say('  setPublicKey ok. user registered.', 'ok'); cap('Registered. Only the public key is on the registry.');
 });
-
-document.getElementById('b-other').onclick = () => run('login with a device whose key is not registered', async () => {
-  const ok = await login(USER, c => otherDevice.sign(c));
-  say(ok ? '  accepted (this would be a bug).' : '  signature invalid. login refused.', ok ? 'err' : 'ok');
-});
-
-document.getElementById('b-attack').onclick = () => run('call setPublicKey from another address', async () => {
-  await chain.setPublicKey('0xSomeoneElse', 'mallory', otherDevice.publicDer);
+$('b-login').onclick = () => run('login', () => doLogin('ok'));
+$('b-replay').onclick = () => run('replay an old signature against a new challenge', () => doLogin('replay'));
+$('b-other').onclick = () => run('login with a device whose key is not registered', () => doLogin('other'));
+$('b-attack').onclick = () => run('call setPublicKey from another address', async () => {
+  lit('other', 'bad'); cap('Another wallet tries to write its own key into the registry.');
+  await callChain(OTHER, 'setPublicKey', () => chain.setPublicKey(OTHER, 'mallory', otherDevice.publicDer));
   say('  accepted (this would be a bug).', 'err');
 });
-
-document.getElementById('b-update').onclick = () => run('rotate key: new device key, updatePublicKey', async () => {
+$('b-update').onclick = () => run('rotate key: new device key, updatePublicKey', async () => {
   const fresh = new Device(); await fresh.init();
-  await chain.updatePublicKey(BACKEND, USER, fresh.publicDer);
-  device = fresh;
+  cap('The device gets a new key. The backend sends the new public key to updatePublicKey.');
+  set('t-dstate', 'new key'); lit('device', 'active');
+  await fly('l-hd', 'new public key', STR, true); await fly('l-bh', 'new public key', STR, true);
+  await callChain(BACKEND, 'updatePublicKey', () => chain.updatePublicKey(BACKEND, USER, fresh.publicDer));
+  device = fresh; set('t-dstate', 'idle'); lastSignature = null;
   say('  key updated. the old device no longer verifies; the new one does.', 'ok');
+  cap('Key updated. Old signatures and the old device no longer work.');
 });
-
-document.getElementById('b-delete').onclick = () => run('delete key', async () => {
-  await chain.deletePublicKey(BACKEND, USER);
+$('b-delete').onclick = () => run('delete key', async () => {
+  cap('The backend calls deletePublicKey. After this, alice cannot log in.');
+  await callChain(BACKEND, 'deletePublicKey', () => chain.deletePublicKey(BACKEND, USER));
+  set('t-browser', 'deleted');
   say('  deletePublicKey ok. next login should be refused.', 'ok');
 });
+$('b-reset').onclick = () => reset().catch(showFatal);
+$('speed').onchange = e => { speed = parseFloat(e.target.value); };
 
-document.getElementById('b-reset').onclick = () => reset().catch(showFatal);
-reset().catch(showFatal);
+const info = {
+  browser: 'Web app (Next.js): registration and login pages with step-by-step feedback.',
+  backend: 'Backend API (Node.js, Express, ethers): makes challenges, reads the registry, verifies signatures. Written by me.',
+  contract: 'KeyManager (Solidity, upgradeable proxy): stores public keys by hashed user ID. Only the owner can write. Written by me.',
+  helper: 'Helper (Flask): relays challenges and signatures between the backend and the device over serial. Teammate\'s work.',
+  device: 'USB device (Raspberry Pi Pico W, C firmware): holds the private key and only signs. Teammate\'s work.',
+  other: 'Any address that is not the owner. Its writes to the registry revert.'
+};
+document.querySelectorAll('.node').forEach(n => {
+  const show = () => cap(info[n.dataset.id]);
+  n.addEventListener('click', show);
+  n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(); } });
+});
+
 function showFatal(e) { say('could not start the simulation: ' + e.message + ' (needs a browser with Web Crypto on a secure page)', 'err'); }
+reset().catch(showFatal);
 </script>
 </body>
 </html>
