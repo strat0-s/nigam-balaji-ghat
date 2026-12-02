@@ -13,14 +13,73 @@
 <body>
 <p><a href="../">&lt; back</a></p>
 <h1>keylinx</h1>
-<p class="dim">Password-less login: a USB token holds the private key and signs a fresh challenge; only the public key is stored in a contract. Final-year team project, presented at the 11th NCAIT.</p>
+<p class="dim">Password-less login with a USB token and Ethereum. Final-year team project, VTU 2024-25. Presented at the 11th NCAIT.</p>
 
-<p><b>This page is a simulation.</b> No blockchain, no USB device, no network. The device, the contract and the backend are small JavaScript objects running in your browser, using the same flow and data shapes as the project. The real system used a Raspberry Pi Pico W and a contract on the Sepolia testnet.</p>
+<h2>links</h2>
+<ul class="links">
+  <li><a href="#run">run the simulation (this page, below)</a></li>
+  <li><a href="https://github.com/strat0-s/eth1">github: eth1, the key registry contract (Solidity, Hardhat), written by me</a></li>
+  <li><a href="https://github.com/strat0-s/api">github: api, the Node.js backend (Express, ethers), written by me</a></li>
+  <li><a href="../resume/nigam-balaji-ghat-resume.pdf">resume (pdf)</a></li>
+</ul>
+<p class="dim">The device firmware and helper service were written by teammates and are not in my repos.</p>
 
-<h2>my part</h2>
-<p>I wrote the upgradeable Solidity contract (<code>KeyManager</code>, V1 to V3) and the Node.js API. Teammates wrote the device firmware and the helper service. The simulation below is new and was written for this page.</p>
+<h2>the problem</h2>
+<p>Passwords and SMS codes can be phished, and a central credential database is a single point of failure: when it leaks, every account in it leaks. We wanted a login where nothing secret is ever sent to a server, and where there is no central table of secrets to steal.</p>
 
-<h2>run it</h2>
+<h2>the idea</h2>
+<p>A small USB device holds a private key and never lets it out. The matching public key is stored in a registry that no single login server owns (a smart contract). To log in, the backend sends a fresh random challenge, the device signs it, and the backend checks the signature against the public key it reads from the registry. A valid signature proves the person holds the device. There is no password to type and nothing secret to leak from a server.</p>
+
+<h2>the parts</h2>
+<table>
+  <tr><td>USB device</td><td>Raspberry Pi Pico W with C firmware. Receives a challenge over USB, signs it, returns the signature. Teammate's work.</td></tr>
+  <tr><td>helper service</td><td>Small Python (Flask) service on the user's machine that passes challenges and signatures between the backend and the device over serial. Teammate's work.</td></tr>
+  <tr><td>backend API</td><td>Node.js and Express with ethers. Talks to the contract through a server-side wallet, converts public keys between JSON (n, e) and DER bytes, and documents endpoints with Swagger. Mine.</td></tr>
+  <tr><td>smart contract</td><td>KeyManager in Solidity 0.8.28, an upgradeable proxy on the Sepolia testnet, deployed and upgraded with Hardhat and OpenZeppelin. Stores public keys by hashed user ID. Mine.</td></tr>
+  <tr><td>web frontend</td><td>Next.js registration and login pages with step-by-step feedback.</td></tr>
+</table>
+
+<h2>how a login works</h2>
+<pre>register
+  1. the device's public key is read
+  2. the backend converts it to DER bytes and calls setPublicKey on the contract
+  3. the contract refuses a user ID that is already registered
+
+login
+  1. the user starts a login
+  2. the backend generates a unique challenge and sends it to the helper
+  3. the helper passes it to the device over USB
+  4. the device signs it and returns the signature
+  5. the backend reads the user's public key from the contract
+  6. the backend verifies the signature; valid means authenticated</pre>
+
+<h2>design choices</h2>
+<ul>
+  <li><b>Private key stays on the device.</b> It signs, and that is all it does. The key is never sent to the helper, backend or chain.</li>
+  <li><b>Fresh challenge per login.</b> A captured signature is useless on the next attempt, so replay fails.</li>
+  <li><b>Public key in a contract.</b> Key lookup does not depend on one database that someone can edit or lose.</li>
+  <li><b>Owner-only writes.</b> Only the backend's wallet can register, update or delete a key.</li>
+  <li><b>Upgradeable proxy.</b> The contract went from V1 (register and read) to V2 (update key) to V3 (delete key) without redeploying or losing stored keys.</li>
+  <li><b>Hashed user IDs.</b> User IDs are hashed before they are used as map keys.</li>
+</ul>
+
+<h2>what I did</h2>
+<p>I wrote the KeyManager contract (V1 to V3 behind the proxy), the Hardhat deployment and upgrade scripts, and the Node.js API with its endpoints (register, get, update and delete a user's key). That includes converting a public key between the JSON form (n, e) and the DER bytes stored in the contract. The firmware that signs the challenge on the device was written by a teammate.</p>
+
+<h2>measured on the real prototype</h2>
+<p class="dim">From the project report, Sepolia testnet and a Pico W. These are not the timings below.</p>
+<table>
+  <tr><td>signing on the device</td><td>about 520 ms</td></tr>
+  <tr><td>helper round trip</td><td>about 700 ms</td></tr>
+  <tr><td>public key read from Sepolia</td><td>about 350 ms</td></tr>
+  <tr><td>end-to-end login</td><td>about 1.5 to 2 s</td></tr>
+</table>
+
+<h2>not covered</h2>
+<p>This is a prototype. It does not handle a lost or stolen device, a PIN or second factor on the device, or revoking a key beyond deleting it. The contract is on a testnet, not mainnet. A later version will run the same flow against a testnet from this page.</p>
+
+<h2 id="run">run it</h2>
+<p><b>This is a simulation.</b> No blockchain, no USB device, no network. The device, the contract and the backend are small JavaScript objects in your browser, with the same flow, function names and revert messages as the project.</p>
 <div>
   <button id="b-reg">1 register</button>
   <button id="b-login">2 login</button>
