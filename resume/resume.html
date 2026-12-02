@@ -6,7 +6,7 @@
 <style>
   @page { size: Letter; margin: 0.45in 0.55in; }
   * { box-sizing: border-box; }
-  body { font: 9.6pt/1.32 "Liberation Sans", Arial, Helvetica, sans-serif; color: #111; margin: 0; }
+  body { font: 9.3pt/1.28 "Liberation Sans", Arial, Helvetica, sans-serif; color: #111; margin: 0; }
   h1 { font-size: 18pt; margin: 0 0 1px; letter-spacing: .2px; }
   .contact { font-size: 9.2pt; color: #333; margin-bottom: 6px; }
   h2 { font-size: 10pt; text-transform: uppercase; letter-spacing: .8px; border-bottom: 1px solid #111; margin: 8px 0 3px; padding-bottom: 1px; }
@@ -17,13 +17,14 @@
   li { margin: 0 0 1.5px; }
   .sub { color: #333; font-style: italic; }
   p { margin: 2px 0; }
-  a { color: #111; text-decoration: none; }
+  a { color: #0b3d91; text-decoration: none; }
+  .lk { font-size: 8.8pt; margin: 1px 0 1px; }
 </style>
 </head>
 <body>
 
 <h1>Nigam Balaji Ghat</h1>
-<div class="contact">nigam2614@gmail.com &nbsp;|&nbsp; github.com/strat0-s &nbsp;|&nbsp; strat0-s.github.io/nigam-balaji-ghat</div>
+<div class="contact"><a href="mailto:nigam2614@gmail.com">nigam2614@gmail.com</a> &nbsp;|&nbsp; <a href="https://github.com/strat0-s">github.com/strat0-s</a> &nbsp;|&nbsp; <a href="https://strat0-s.github.io/nigam-balaji-ghat/">strat0-s.github.io/nigam-balaji-ghat</a></div>
 
 <h2>Education</h2>
 <div class="row"><span><b>Visvesvaraya Technological University</b> (JSS Academy of Technical Education), BE, Information Science and Engineering</span><span class="dates">2021 - 2025</span></div>
@@ -43,15 +44,22 @@
 
 <h2>Projects</h2>
 <div class="row"><span><b>Keylinx</b>, final-year team project: password-less login with a USB token and Ethereum</span><span class="dates">2025</span></div>
+<div class="lk"><a href="https://strat0-s.github.io/nigam-balaji-ghat/keylinx/">Simulation and write-up</a> &nbsp;|&nbsp; <a href="https://github.com/strat0-s/eth1">Contract: github.com/strat0-s/eth1</a> &nbsp;|&nbsp; <a href="https://github.com/strat0-s/api">API: github.com/strat0-s/api</a></div>
 <ul>
-  <li>The token signs login challenges and only the public key is stored on-chain. I wrote the upgradeable Solidity contract (key registry with register, update and delete, V1 to V3 behind a proxy) and the Node.js API. Teammates built the device firmware and helper service.</li>
-  <li>Presented at the 11th NCAIT. Browser simulation of the full flow on my site.</li>
+  <li>Passwords and SMS codes can be phished, and central credential stores leak. A Raspberry Pi Pico W holds the private key and signs a fresh challenge on every login; only the public key is stored, in a contract, so there is no password and no central secret to steal.</li>
+  <li>Flow: web app, Node.js API, Flask helper, USB device. The API reads the public key from the contract and verifies the signature. About 1.5 to 2 s end to end on the Sepolia testnet (project report).</li>
+  <li>My part: the upgradeable Solidity contract (register, update, delete; owner-only writes; hashed user IDs; V1 to V3 behind a proxy, with Hardhat and OpenZeppelin) and the Node.js/Express API (ethers, key-format conversion, Swagger docs). Teammates built the firmware and helper. Presented at the 11th NCAIT.</li>
 </ul>
 <div class="row"><span><b>Bazz Fuss</b>, one-transistor guitar fuzz pedal</span><span class="dates">2026</span></div>
+<div class="lk"><a href="https://strat0-s.github.io/bazz-fuss/">Live page: strat0-s.github.io/bazz-fuss</a> &nbsp;|&nbsp; <a href="https://github.com/strat0-s/bazz-fuss">Code: github.com/strat0-s/bazz-fuss</a></div>
 <ul>
-  <li>Built on breadboard, then perfboard, and debugged with a multimeter. Wrote a browser demo with an interactive schematic and a circuit solver.</li>
+  <li>Built the pedal (2N3904, feedback diode) on breadboard, then perfboard, and debugged it with a multimeter. The page has an interactive schematic, a build video and a browser circuit model you can plug a guitar into.</li>
 </ul>
 <div class="row"><span><b>Wind tunnel</b>, 2D fluid simulation in Processing</span><span class="dates">2024</span></div>
+<div class="lk"><a href="https://github.com/strat0-s/wind-tunnel">Code: github.com/strat0-s/wind-tunnel</a></div>
+<ul>
+  <li>A fluid solver to visualise airflow around static objects; the goal is flow around a 2D car model.</li>
+</ul>
 
 <h2>Volunteering</h2>
 <div class="row"><span><b>Youth for Seva, Chhote Scientists</b>: taught science with toys and experiments to government school students, twice a week</span></div>

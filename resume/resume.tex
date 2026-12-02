@@ -1,8 +1,11 @@
 % Nigam Balaji Ghat - resume. Compile: pdflatex resume.tex  (or: tectonic resume.tex)
-% Needs only: article, geometry. Target: one US Letter page.
+% Needs: article, geometry, xcolor, hyperref (all in texlive-scheme-medium). Target: one US Letter page.
 \documentclass[10pt,letterpaper]{article}
 \usepackage[margin=0.55in,top=0.45in,bottom=0.4in]{geometry}
 \usepackage[T1]{fontenc}
+\usepackage{xcolor}
+\definecolor{lk}{RGB}{11,61,145}
+\usepackage[colorlinks=true,urlcolor=lk,linkcolor=lk,pdftitle={Nigam Balaji Ghat - Resume},pdfauthor={Nigam Balaji Ghat}]{hyperref}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
@@ -20,7 +23,7 @@
 
 {\Large\bfseries Nigam Balaji Ghat}\par
 \vspace{2pt}
-nigam2614@gmail.com \quad|\quad github.com/strat0-s \quad|\quad strat0-s.github.io/nigam-balaji-ghat\par
+\href{mailto:nigam2614@gmail.com}{nigam2614@gmail.com} \quad|\quad \href{https://github.com/strat0-s}{github.com/strat0-s} \quad|\quad \href{https://strat0-s.github.io/nigam-balaji-ghat/}{strat0-s.github.io/nigam-balaji-ghat}\par
 
 \sect{Education}
 \row{Visvesvaraya Technological University (JSS Academy of Technical Education), BE, Information Science and Engineering}{2021--2025}
@@ -40,15 +43,22 @@ CGPA 8.98 / 10 (First Class with Distinction). TOEFL iBT 118 / 120.\par
 
 \sect{Projects}
 \row{Keylinx, final-year team project: password-less login with a USB token and Ethereum}{2025}
+{\footnotesize \href{https://strat0-s.github.io/nigam-balaji-ghat/keylinx/}{Simulation and write-up} \quad|\quad \href{https://github.com/strat0-s/eth1}{Contract: github.com/strat0-s/eth1} \quad|\quad \href{https://github.com/strat0-s/api}{API: github.com/strat0-s/api}}\par
 \begin{tight}
-  \item The token signs login challenges and only the public key is stored on-chain. I wrote the upgradeable Solidity contract (key registry with register, update and delete, V1 to V3 behind a proxy) and the Node.js API. Teammates built the device firmware and helper service.
-  \item Presented at the 11th NCAIT. Browser simulation of the full flow on my site.
+  \item Passwords and SMS codes can be phished, and central credential stores leak. A Raspberry Pi Pico W holds the private key and signs a fresh challenge on every login; only the public key is stored, in a contract, so there is no password and no central secret to steal.
+  \item Flow: web app, Node.js API, Flask helper, USB device. The API reads the public key from the contract and verifies the signature. About 1.5 to 2 s end to end on the Sepolia testnet (project report).
+  \item My part: the upgradeable Solidity contract (register, update, delete; owner-only writes; hashed user IDs; V1 to V3 behind a proxy, with Hardhat and OpenZeppelin) and the Node.js/Express API (ethers, key-format conversion, Swagger docs). Teammates built the firmware and helper. Presented at the 11th NCAIT.
 \end{tight}
 \row{Bazz Fuss, one-transistor guitar fuzz pedal}{2026}
+{\footnotesize \href{https://strat0-s.github.io/bazz-fuss/}{Live page: strat0-s.github.io/bazz-fuss} \quad|\quad \href{https://github.com/strat0-s/bazz-fuss}{Code: github.com/strat0-s/bazz-fuss}}\par
 \begin{tight}
-  \item Built on breadboard, then perfboard, and debugged with a multimeter. Wrote a browser demo with an interactive schematic and a circuit solver.
+  \item Built the pedal (2N3904, feedback diode) on breadboard, then perfboard, and debugged it with a multimeter. The page has an interactive schematic, a build video and a browser circuit model you can plug a guitar into.
 \end{tight}
 \row{Wind tunnel, 2D fluid simulation in Processing}{2024}
+{\footnotesize \href{https://github.com/strat0-s/wind-tunnel}{Code: github.com/strat0-s/wind-tunnel}}\par
+\begin{tight}
+  \item A fluid solver to visualise airflow around static objects; the goal is flow around a 2D car model.
+\end{tight}
 
 \sect{Volunteering}
 \textbf{Youth for Seva, Chhote Scientists}: taught science with toys and experiments to government school students, twice a week.\par
