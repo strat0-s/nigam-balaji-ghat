@@ -1,0 +1,59 @@
+% Nigam Balaji Ghat - resume. Compile: pdflatex resume.tex  (or: tectonic resume.tex)
+% Needs only: article, geometry. Target: one US Letter page.
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.55in,top=0.45in,bottom=0.4in]{geometry}
+\usepackage[T1]{fontenc}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\renewcommand{\baselinestretch}{0.98}
+
+% section heading with rule
+\newcommand{\sect}[1]{\vspace{5pt}{\bfseries\MakeUppercase{#1}}\par\vspace{-4pt}\rule{\linewidth}{0.4pt}\par\vspace{1pt}}
+% bold title left, dates right
+\newcommand{\row}[2]{\textbf{#1}\hfill #2\par}
+% tight bullet list
+\newenvironment{tight}{\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\topsep}{1pt}\setlength{\parsep}{0pt}\setlength{\partopsep}{0pt}\setlength{\leftmargin}{14pt}}{\end{itemize}}
+
+\begin{document}
+\small
+
+{\Large\bfseries Nigam Balaji Ghat}\par
+\vspace{2pt}
+nigam2614@gmail.com \quad|\quad github.com/strat0-s \quad|\quad strat0-s.github.io/nigam-balaji-ghat\par
+
+\sect{Education}
+\row{Visvesvaraya Technological University (JSS Academy of Technical Education), BE, Information Science and Engineering}{2021--2025}
+CGPA 8.98 / 10 (First Class with Distinction). TOEFL iBT 118 / 120.\par
+
+\sect{Experience}
+\row{Scikraft E\&E Pvt Ltd, Bengaluru, edtech company}{Oct 2024 -- present}
+{\itshape Software Engineer (Aug 2025 -- present) \quad|\quad Software Engineer Trainee (Jun--Aug 2025) \quad|\quad Software Engineering Intern (Oct 2024 -- Jan 2025)}\par
+\begin{tight}
+  \item Build and maintain backend (Django), web (Next.js) and mobile (React Native) features of a quiz and assessment platform used in school demos and classroom tests: reports, data backfills, sharing and permissions.
+  \item Built offline-first sync between the mobile app and the server, with row locking and fixes for race conditions on duplicate writes and quota resets.
+  \item Wrote the authentication module and folder-sharing permission checks with integration tests; fixed CSRF, throttling and redirect issues.
+  \item Built a browser test-automation suite (Robot Framework) and CI checks for the platform.
+  \item Reworked a lead-capture tool for a three-day education expo after sitting with sales staff to learn their floor problems: photo-to-lead reading with a vision model, QR and contact-card decoding, merging repeat scans, and capture by sending one photo to a chat bot. Failed reads are kept as ``Not scanned'' leads that can be re-read. 600+ photos were processed over the event.
+  \item Briefed non-technical staff on what the OCR can and cannot read, and resolved a mid-event outage in confirmation messages without losing any leads.
+\end{tight}
+
+\sect{Projects}
+\row{Keylinx, final-year team project: password-less login with a USB token and Ethereum}{2025}
+\begin{tight}
+  \item The token signs login challenges and only the public key is stored on-chain. I wrote the upgradeable Solidity contract (key registry with register, update and delete, V1 to V3 behind a proxy) and the Node.js API. Teammates built the device firmware and helper service.
+  \item Presented at the 11th NCAIT. Browser simulation of the full flow on my site.
+\end{tight}
+\row{Bazz Fuss, one-transistor guitar fuzz pedal}{2026}
+\begin{tight}
+  \item Built on breadboard, then perfboard, and debugged with a multimeter. Wrote a browser demo with an interactive schematic and a circuit solver.
+\end{tight}
+\row{Wind tunnel, 2D fluid simulation in Processing}{2024}
+
+\sect{Volunteering}
+\textbf{Youth for Seva, Chhote Scientists}: taught science with toys and experiments to government school students, twice a week.\par
+
+\sect{Skills}
+\textbf{Languages:} Python, JavaScript / TypeScript, Solidity. \quad \textbf{Frameworks:} Django, Next.js, React Native, Node.js / Express. \quad \textbf{Data and tools:} PostgreSQL, Robot Framework, Git, CI.\par
+
+\end{document}
