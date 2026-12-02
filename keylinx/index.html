@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keylinx simulation</title>
+<meta name="description" content="Browser simulation of a password-less login with a USB signing token and a key registry contract.">
+<link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<p><a href="../">&lt; back</a></p>
+<h1>keylinx</h1>
+<p class="dim">Password-less login: a USB token holds the private key and signs a fresh challenge; only the public key is stored in a contract. Final-year team project, presented at the 11th NCAIT.</p>
+
+<p><b>This page is a simulation.</b> No blockchain, no USB device, no network. The device, the contract and the backend are small JavaScript objects running in your browser, using the same flow and data shapes as the project. The real system used a Raspberry Pi Pico W and a contract on the Sepolia testnet.</p>
+
+<h2>my part</h2>
+<p>I wrote the upgradeable Solidity contract (<code>KeyManager</code>, V1 to V3) and the Node.js API. Teammates wrote the device firmware and the helper service. The simulation below is new and was written for this page.</p>
+
+<h2>run it</h2>
+<div>
+  <button id="b-reg">1 register</button>
+  <button id="b-login">2 login</button>
+  <button id="b-replay">3 replay old signature</button>
+  <button id="b-other">4 login with a different device</button>
+  <button id="b-attack">5 write to registry as non-owner</button>
+  <button id="b-update">6 rotate key</button>
+  <button id="b-delete">7 delete key</button>
+  <button id="b-reset">reset</button>
+</div>
+<table>
+  <tr><td>user id</td><td>alice</td></tr>
+  <tr><td>registered on-chain</td><td id="s-reg">no</td></tr>
+  <tr><td>public key on-chain</td><td id="s-pub">none</td></tr>
+  <tr><td>private key</td><td>inside the device object, non-extractable, never sent anywhere</td></tr>
+</table>
+<pre id="log" aria-live="polite"></pre>
+
+<h2>what is simulated, and how</h2>
+<table>
+  <tr><td>device</td><td>generates an RSA-2048 key pair with Web Crypto. The private key is created non-extractable, so only <code>sign()</code> can use it.</td></tr>
+  <tr><td>signature</td><td>RSASSA-PKCS1-v1_5 with SHA-256 over the challenge. The API in the repo stores RSA public keys as DER bytes; the page exports the same SPKI DER form.</td></tr>
+  <tr><td>contract</td><td>a map in memory with the same functions and revert messages as <code>KeyManagerV3</code>, including <code>onlyOwner</code> on writes.</td></tr>
+  <tr><td>user id hash</td><td>SHA-256 here. The contract uses <code>keccak256</code>, which Web Crypto does not provide.</td></tr>
+  <tr><td>timings</td><td>measured in your browser. They say nothing about the real device or chain.</td></tr>
+</table>
+
+<h2>code from the project</h2>
+<p class="dim">Contract, <code>contracts/KeyManagerV3.sol</code> in <a href="https://github.com/strat0-s/eth1">strat0-s/eth1</a> (excerpt):</p>
+<pre>contract KeyManagerV3 is Initializable, OwnableUpgradeable {
+    mapping(bytes32 =&gt; bytes) private publicKeys;
+    mapping(bytes32 =&gt; bool) private registeredUsers;
+
+    function setPublicKey(string memory userId, bytes memory publicKey) public onlyOwner {
+        bytes32 userIdHash = keccak256(abi.encodePacked(userId));
+        require(!registeredUsers[userIdHash], "User ID is already registered");
+        publicKeys[userIdHash] = publicKey;
+        registeredUsers[userIdHash] = true;
+    }
+
+    function updatePublicKey(string memory userId, bytes memory newPublicKey) public onlyOwner {
+        bytes32 userIdHash = keccak256(abi.encodePacked(userId));
+        require(registeredUsers[userIdHash], "User ID is not registered");
+        publicKeys[userIdHash] = newPublicKey;
+    }
+
+    function deletePublicKey(string memory userId) public onlyOwner {
+        bytes32 userIdHash = keccak256(abi.encodePacked(userId));
+        require(registeredUsers[userIdHash], "User ID is not registered");
+        delete publicKeys[userIdHash];
+        delete registeredUsers[userIdHash];
+    }
+}</pre>
+
+<p class="dim">API, <code>server.js</code> (Node.js, Express, ethers, node-forge), excerpt:</p>
+<pre>// JSON public key (n, e) to DER bytes for the contract
+function rsaJsonToDerBytes(jsonKey) {
+    const n = new forge.jsbn.BigInteger(jsonKey.n.toString());
+    const e = new forge.jsbn.BigInteger(jsonKey.e.toString());
+    const publicKey = forge.pki.setRsaPublicKey(n, e);
+    const asn1 = forge.pki.publicKeyToAsn1(publicKey);
+    return Buffer.from(forge.asn1.toDer(asn1).getBytes(), 'binary');
+}
+
+app.post("/registerUser", async (req, res) =&gt; {
+    const { userId, publicKey } = req.body;
+    if (!userId || !publicKey?.n || !publicKey?.e) {
+        return res.status(400).json({ error: "userId and publicKey are required" });
+    }
+    try {
+        const publicKeyBytes = rsaJsonToDerBytes(publicKey);
+        if (await contract.isUserRegistered(userId)) {
+            return res.status(400).json({ error: "User ID is already registered" });
+        }
+        const tx = await contract.setPublicKey(userId, publicKeyBytes);
+        await tx.wait();
+        res.status(200).json({ message: "User registered successfully", txHash: tx.hash });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});</pre>
+
+<p class="dim">Simulation, the login check (this page, <code>keylinx/index.html</code>):</p>
+<pre>async function login(userId, signFn) {
+  const challenge = randomHex(16);                      // fresh per login
+  const signature = await signFn(challenge);            // device signs
+  const der = await chain.getPublicKey(userId);         // read the registry
+  const key = await crypto.subtle.importKey('spki', der,
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  return crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, signature, enc.encode(challenge));
+}</pre>
+
+<footer>Simulation only. The repo for the real contract is <a href="https://github.com/strat0-s/eth1">strat0-s/eth1</a>. A later version will run against a testnet.</footer>
+
+<script>
+const enc = new TextEncoder();
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const randomHex = n => hex(crypto.getRandomValues(new Uint8Array(n)));
+const short = (h, n = 14) => h.length > 2 * n + 1 ? h.slice(0, n) + '...' + h.slice(-n) : h;
+const ALG = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
+const USER = 'alice';
+const logEl = document.getElementById('log');
+
+function say(msg, cls = '') {
+  const s = document.createElement('span');
+  if (cls) s.className = cls;
+  s.textContent = msg + '\n';
+  logEl.appendChild(s);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+async function timed(label, fn) {
+  const t = performance.now();
+  const out = await fn();
+  say(`  ${label} (${(performance.now() - t).toFixed(1)} ms in this browser)`, 'step');
+  return out;
+}
+
+class Device {
+  #priv;
+  async init() {
+    const kp = await crypto.subtle.generateKey(
+      { name: ALG.name, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: ALG.hash },
+      false, ['sign', 'verify']);                       // private key not extractable
+    this.#priv = kp.privateKey;
+    this.publicDer = new Uint8Array(await crypto.subtle.exportKey('spki', kp.publicKey));
+  }
+  sign(challenge) { return crypto.subtle.sign(ALG.name, this.#priv, enc.encode(challenge)); }
+}
+
+class KeyManager {                                       // mirrors KeyManagerV3
+  constructor(owner) { this.owner = owner; this.publicKeys = new Map(); this.registered = new Set(); }
+  hash(userId) { return crypto.subtle.digest('SHA-256', enc.encode(userId)).then(hex); } // contract: keccak256
+  onlyOwner(caller) {
+    if (caller !== this.owner) throw new Error(`OwnableUnauthorizedAccount(${caller})`);
+  }
+  async setPublicKey(caller, userId, pk) {
+    this.onlyOwner(caller);
+    const h = await this.hash(userId);
+    if (this.registered.has(h)) throw new Error('User ID is already registered');
+    this.publicKeys.set(h, pk); this.registered.add(h);
+  }
+  async updatePublicKey(caller, userId, pk) {
+    this.onlyOwner(caller);
+    const h = await this.hash(userId);
+    if (!this.registered.has(h)) throw new Error('User ID is not registered');
+    this.publicKeys.set(h, pk);
+  }
+  async deletePublicKey(caller, userId) {
+    this.onlyOwner(caller);
+    const h = await this.hash(userId);
+    if (!this.registered.has(h)) throw new Error('User ID is not registered');
+    this.publicKeys.delete(h); this.registered.delete(h);
+  }
+  async isUserRegistered(userId) { return this.registered.has(await this.hash(userId)); }
+  async getPublicKey(userId) { return this.publicKeys.get(await this.hash(userId)); }
+}
+
+const BACKEND = '0xBackendWallet';
+let chain, device, otherDevice, lastSignature;
+
+const setBusy = on => document.querySelectorAll('button').forEach(b => b.disabled = on);
+
+async function reset() {
+  setBusy(true);
+  chain = new KeyManager(BACKEND);
+  device = new Device(); await device.init();
+  otherDevice = new Device(); await otherDevice.init();
+  lastSignature = null;
+  logEl.textContent = '';
+  say('ready. device key pair created, contract empty. start with 1 register.');
+  await refresh();
+  setBusy(false);
+}
+
+async function refresh() {
+  const reg = await chain.isUserRegistered(USER);
+  document.getElementById('s-reg').textContent = reg ? 'yes' : 'no';
+  const pk = await chain.getPublicKey(USER);
+  document.getElementById('s-pub').textContent = pk ? short(hex(pk), 24) : 'none';
+}
+
+async function login(userId, signFn) {
+  const challenge = randomHex(16);
+  say(`backend: new challenge ${challenge}`, 'step');
+  const signature = await timed('device signs', () => signFn(challenge));
+  lastSignature = signature;
+  const der = await timed('backend reads the registry', () => chain.getPublicKey(userId));
+  if (!der) throw new Error('User ID is not registered');
+  const key = await crypto.subtle.importKey('spki', der, ALG, false, ['verify']);
+  const ok = await timed('backend verifies the signature', () =>
+    crypto.subtle.verify(ALG.name, key, signature, enc.encode(challenge)));
+  return ok;
+}
+
+async function run(label, fn) {
+  setBusy(true);
+  say(`> ${label}`);
+  try { await fn(); } catch (e) { say(`  rejected: ${e.message}`, 'err'); }
+  await refresh();
+  setBusy(false);
+}
+
+document.getElementById('b-reg').onclick = () => run('register', async () => {
+  say(`  device public key (DER, ${device.publicDer.length} bytes): ${short(hex(device.publicDer), 20)}`, 'step');
+  await chain.setPublicKey(BACKEND, USER, device.publicDer);
+  say('  setPublicKey ok. user registered.', 'ok');
+});
+
+document.getElementById('b-login').onclick = () => run('login', async () => {
+  const ok = await login(USER, c => device.sign(c));
+  say(ok ? '  signature valid. user authenticated.' : '  signature invalid. login refused.', ok ? 'ok' : 'err');
+});
+
+document.getElementById('b-replay').onclick = () => run('replay a captured signature against a new challenge', async () => {
+  if (!lastSignature) throw new Error('log in once first, so there is a signature to replay');
+  const old = lastSignature;
+  const ok = await login(USER, async () => old);
+  say(ok ? '  accepted (this would be a bug).' : '  signature invalid for the new challenge. replay refused.', ok ? 'err' : 'ok');
+});
+
+document.getElementById('b-other').onclick = () => run('login with a device whose key is not registered', async () => {
+  const ok = await login(USER, c => otherDevice.sign(c));
+  say(ok ? '  accepted (this would be a bug).' : '  signature invalid. login refused.', ok ? 'err' : 'ok');
+});
+
+document.getElementById('b-attack').onclick = () => run('call setPublicKey from another address', async () => {
+  await chain.setPublicKey('0xSomeoneElse', 'mallory', otherDevice.publicDer);
+  say('  accepted (this would be a bug).', 'err');
+});
+
+document.getElementById('b-update').onclick = () => run('rotate key: new device key, updatePublicKey', async () => {
+  const fresh = new Device(); await fresh.init();
+  await chain.updatePublicKey(BACKEND, USER, fresh.publicDer);
+  device = fresh;
+  say('  key updated. the old device no longer verifies; the new one does.', 'ok');
+});
+
+document.getElementById('b-delete').onclick = () => run('delete key', async () => {
+  await chain.deletePublicKey(BACKEND, USER);
+  say('  deletePublicKey ok. next login should be refused.', 'ok');
+});
+
+document.getElementById('b-reset').onclick = () => reset().catch(showFatal);
+reset().catch(showFatal);
+function showFatal(e) { say('could not start the simulation: ' + e.message + ' (needs a browser with Web Crypto on a secure page)', 'err'); }
+</script>
+</body>
+</html>
