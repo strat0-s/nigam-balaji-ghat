@@ -1,8 +1,7 @@
-:root { --bg: #fff; --fg: #111; --dim: #555; --line: #ccc; --accent: #0a5; --bad: #c22; --code: #f4f4f4; }
+:root { --bg: #fff; --fg: #111; --dim: #555; --accent: #0a5; }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #111; --fg: #e8e8e8; --dim: #999; --line: #333; --accent: #4d9; --bad: #f66; --code: #1b1b1b; }
+  :root { --bg: #111; --fg: #e8e8e8; --dim: #999; --accent: #4d9; }
 }
-* { box-sizing: border-box; }
 html { background: var(--bg); }
 body {
   font: 17px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
@@ -10,31 +9,8 @@ body {
   max-width: 84ch; margin: 0 auto; padding: 32px 16px 64px;
 }
 h1 { font-size: 1.7rem; margin: 0 0 4px; }
-h2 { font-size: 1.15rem; margin: 36px 0 10px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
-p { margin: 8px 0; }
 a { color: var(--fg); text-underline-offset: 3px; }
 a:hover { color: var(--accent); }
-.dim { color: var(--dim); }
 ul.links { list-style: none; padding: 0; margin: 12px 0; }
 ul.links li { margin: 4px 0; }
 ul.links li::before { content: "> "; color: var(--dim); }
-pre, code { font: inherit; }
-pre { background: var(--code); border: 1px solid var(--line); padding: 12px; overflow-x: auto; font-size: 15px; line-height: 1.55; margin: 8px 0; }
-button {
-  font: inherit; font-size: 15px; color: var(--fg); background: var(--bg);
-  border: 1px solid var(--fg); padding: 6px 12px; margin: 0 8px 8px 0; cursor: pointer;
-}
-button:hover { background: var(--fg); color: var(--bg); }
-button:disabled { opacity: .4; cursor: default; }
-button:disabled:hover { background: var(--bg); color: var(--fg); }
-#log { min-height: 14em; max-height: 26em; overflow-y: auto; }
-.ok { color: var(--accent); }
-.err { color: var(--bad); }
-.step { color: var(--dim); }
-table { border-collapse: collapse; width: 100%; font-size: 15px; }
-td { border: 1px solid var(--line); padding: 4px 8px; vertical-align: top; overflow-wrap: anywhere; }
-td:first-child { width: 12em; color: var(--dim); white-space: nowrap; }
-footer { margin-top: 48px; color: var(--dim); font-size: 15px; }
-ul { padding-left: 22px; }
-ul li { margin: 6px 0; }
-ul.links { padding-left: 0; }
