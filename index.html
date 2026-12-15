@@ -8,10 +8,14 @@
 <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
 <link rel="icon" href="assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,400&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<main>
 <h1>Nigam Balaji Ghat</h1>
+<p class="dim" id="tag">to become a guitarist you have to be a guitarist.</p>
 <ul class="links">
   <li><a href="https://github.com/strat0-s">github</a></li>
   <li><a href="https://strat0-s.github.io/keylinx/">keylinx</a> · <a href="https://github.com/strat0-s/eth1">contract</a> · <a href="https://github.com/strat0-s/api">api</a></li>
@@ -19,5 +23,23 @@
   <li><a href="https://strat0-s.github.io/wind-tunnel/">wind tunnel</a> · <a href="https://github.com/strat0-s/wind-tunnel">code</a></li>
   <li><a href="certificates/youth-for-seva.pdf">youth for seva certificate</a></li>
 </ul>
+
+<h2>notes to self</h2>
+<ul class="notes">
+  <li>the goal is not a magically attained state, it is the active effort of being who you want to be.</li>
+  <li>accumulate time on a craft, whether or not what you are doing right now is optimal.</li>
+  <li>beating yourself up over one bad day is scrapping a whole sketch for one small flaw.</li>
+  <li>people look so different from the outside. in degree, they are the same.</li>
+  <li>isn't all human learning just learning by example?</li>
+</ul>
+
+</main>
+<script>
+const t = ["to become a guitarist you have to be a guitarist.",
+  "to become a creative person you have to be a creative person.",
+  "whenever i write, i am in control.",
+  "accumulate time on a craft."];
+document.getElementById('tag').textContent = t[Math.floor(Math.random() * t.length)];
+</script>
 </body>
 </html>
